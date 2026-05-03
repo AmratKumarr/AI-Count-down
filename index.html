@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google I/O 2026 — Admist Countdown</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@300;400;700&family=Product+Sans:wght@400;700&display=swap');
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --blue:   #4285F4;
+            --red:    #EA4335;
+            --yellow: #FBBC05;
+            --green:  #34A853;
+            --white:  #ffffff;
+        }
+
+        html, body {
+            width: 100%; height: 100%;
+            overflow: hidden;
+            background: #030303;
+            font-family: 'Google Sans', 'Product Sans', sans-serif;
+        }
+
+        /* ── CANVAS ── */
+        canvas {
+            display: block;
+            position: fixed;
+            inset: 0;
+            filter: blur(0.8px) contrast(1.08);
+        }
+
+        /* ── UI LAYER ── */
+        #ui {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            padding: 2rem;
+            gap: 0;
+        }
+
+        /* ── TOP BAR ── */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: auto;
+        }
+
+        .logo-block {}
+
+        .io-logo {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.06em;
+            line-height: 1;
+        }
+
+        .io-logo .year {
+            font-weight: 300;
+            color: var(--blue);
+        }
+
+        .logo-sub {
+            margin-top: 4px;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.18em;
+            color: rgba(255,255,255,0.28);
+        }
+
+        /* Google color dots */
+        .color-dots {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+        .dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            animation: dotPulse 3s infinite ease-in-out;
+        }
+        .dot:nth-child(1){ background: var(--blue);   animation-delay: 0s; }
+        .dot:nth-child(2){ background: var(--red);    animation-delay: .4s; }
+        .dot:nth-child(3){ background: var(--yellow); animation-delay: .8s; }
+        .dot:nth-child(4){ background: var(--green);  animation-delay: 1.2s; }
+        @keyframes dotPulse {
+            0%,100%{ transform: scale(1); opacity:.6; }
+            50%{ transform: scale(1.5); opacity:1; }
+        }
+
+        /* Live badge */
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.09);
+            border-radius: 100px;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: rgba(255,255,255,0.55);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .live-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #fff;
+            animation: livePulse 2.5s infinite ease-in-out;
+        }
+        @keyframes livePulse {
+            0%,100%{ box-shadow: 0 0 4px 1px rgba(255,255,255,.2); opacity:.5; }
+            50%{ box-shadow: 0 0 12px 4px rgba(255,255,255,.5); opacity:1; }
+        }
+
+        /* ── BIG NUMBER CENTER ── */
+        .center-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            pointer-events: none;
+        }
+
+        #big-number {
+            font-size: 26vw;
+            font-weight: 700;
+            line-height: .88;
+            letter-spacing: -0.04em;
+            background: linear-gradient(175deg, #ffffff 0%, #93c5fd 55%, #6ea8fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 50px rgba(66,133,244,.35));
+            transition: filter .5s ease, transform .4s cubic-bezier(.23,1,.32,1);
+            user-select: none;
+            will-change: filter, transform;
+        }
+
+        .countdown-label {
+            margin-top: 1rem;
+            font-size: .75rem;
+            font-weight: 300;
+            text-transform: uppercase;
+            letter-spacing: 1.4em;
+            color: rgba(255,255,255,.18);
+        }
+
+        /* Tick rings */
+        .ring-wrap {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: -1;
+        }
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid rgba(66,133,244,0.06);
+            animation: ringExpand 6s infinite ease-out;
+        }
+        .ring:nth-child(1){ width: 30vw; height: 30vw; animation-delay: 0s; }
+        .ring:nth-child(2){ width: 45vw; height: 45vw; animation-delay: 1.5s; }
+        .ring:nth-child(3){ width: 60vw; height: 60vw; animation-delay: 3s; }
+        @keyframes ringExpand {
+            0%  { transform: scale(.85); opacity:.4; }
+            100%{ transform: scale(1.15); opacity:0; }
+        }
+
+        /* Tick flash */
+        .tick-flash {
+            position: absolute;
+            border-radius: 50%;
+            width: 50vw; height: 50vw;
+            background: radial-gradient(circle, rgba(66,133,244,.12) 0%, transparent 70%);
+            animation: none;
+            pointer-events: none;
+        }
+        .tick-flash.flash {
+            animation: tickFlash .6s ease-out forwards;
+        }
+        @keyframes tickFlash {
+            0%{ opacity:1; transform:scale(.5); }
+            100%{ opacity:0; transform:scale(1.4); }
+        }
+
+        /* ── BOTTOM BAR ── */
+        .bottom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: auto;
+        }
+
+        .info-panel {
+            background: rgba(255,255,255,.03);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,.07);
+            border-left: 3px solid var(--blue);
+            border-radius: 1.2rem;
+            padding: 1.25rem 1.4rem;
+            max-width: 300px;
+        }
+        .info-panel .label {
+            font-size: .6rem;
+            text-transform: uppercase;
+            letter-spacing: .2em;
+            color: rgba(255,255,255,.3);
+            margin-bottom: .5rem;
+        }
+        .info-panel p {
+            font-size: .82rem;
+            font-weight: 300;
+            color: rgba(255,255,255,.7);
+            line-height: 1.6;
+        }
+        .info-panel p span { color: #93c5fd; }
+
+        /* Stats row */
+        .stats-row {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .stat-chip {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .stat-val {
+            font-size: .85rem;
+            font-weight: 700;
+            color: rgba(255,255,255,.8);
+        }
+        .stat-lbl {
+            font-size: .55rem;
+            text-transform: uppercase;
+            letter-spacing: .15em;
+            color: rgba(255,255,255,.25);
+        }
+
+        /* Controls */
+        .controls-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: .75rem;
+        }
+
+        /* Speed control */
+        .speed-row {
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            background: rgba(255,255,255,.03);
+            border: 1px solid rgba(255,255,255,.07);
+            border-radius: 100px;
+            padding: 6px 14px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        .speed-label {
+            font-size: .6rem;
+            text-transform: uppercase;
+            letter-spacing: .15em;
+            color: rgba(255,255,255,.3);
+        }
+        .speed-btn {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,.12);
+            background: transparent;
+            color: rgba(255,255,255,.6);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background .2s, color .2s;
+            pointer-events: auto;
+        }
+        .speed-btn:hover { background: rgba(255,255,255,.12); color:#fff; }
+        .speed-val {
+            font-size: .75rem;
+            font-weight: 700;
+            color: rgba(255,255,255,.6);
+            min-width: 18px;
+            text-align: center;
+        }
+
+        /* Icon buttons */
+        .btn-row { display: flex; gap: .6rem; }
+
+        .icon-btn {
+            width: 48px; height: 48px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,.08);
+            background: rgba(255,255,255,.03);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: rgba(255,255,255,.65);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background .25s, transform .2s, color .2s;
+        }
+        .icon-btn:hover {
+            background: rgba(255,255,255,.1);
+            transform: translateY(-2px);
+            color: #fff;
+        }
+        .icon-btn:active { transform: scale(.94); }
+        .icon-btn svg { width: 18px; height: 18px; }
+
+        /* Pause indicator */
+        .pause-bar {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,.6);
+            border: 1px solid rgba(255,255,255,.1);
+            border-radius: 100px;
+            padding: 10px 28px;
+            font-size: .7rem;
+            letter-spacing: .3em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,.5);
+            backdrop-filter: blur(24px);
+            pointer-events: none;
+            z-index: 20;
+            opacity: 0;
+            transition: opacity .3s;
+        }
+        .pause-bar.visible { opacity: 1; }
+
+        /* Google color bar at very bottom */
+        .g-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--blue) 25%, var(--red) 25% 50%, var(--yellow) 50% 75%, var(--green) 75%);
+            opacity: .45;
+            z-index: 20;
+        }
+
+        /* Particle count HUD */
+        .hud {
+            position: fixed;
+            top: 50%;
+            right: 2rem;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 15;
+            pointer-events: none;
+        }
+        .hud-bar {
+            width: 3px;
+            border-radius: 2px;
+            background: rgba(255,255,255,.12);
+            transition: height .4s ease, background .4s;
+        }
+
+        @media (max-width: 640px) {
+            #big-number { font-size: 42vw; }
+            .info-panel { display: none; }
+            #ui { padding: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="ui">
+    <!-- TOP -->
+    <div class="top-bar">
+        <div class="logo-block">
+            <div class="io-logo">Google I/O <span class="year">'26</span></div>
+            <div class="logo-sub">Atmospheric Environment</div>
+            <div class="color-dots">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+        </div>
+        <div class="live-badge">
+            <div class="live-dot"></div>
+            Admist Simulation Active
+        </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center-block">
+        <div class="ring-wrap">
+            <div class="ring"></div>
+            <div class="ring"></div>
+            <div class="ring"></div>
+            <div class="tick-flash" id="tickFlash"></div>
+        </div>
+        <div id="big-number">10</div>
+        <div class="countdown-label">Countdown</div>
+    </div>
+
+    <!-- BOTTOM -->
+    <div class="bottom-bar">
+        <div class="info-panel">
+            <div class="label">Sensory Interface</div>
+            <p>Observe the <span>Neural Mist</span>. Its density responds to your presence and the rhythm of the countdown.</p>
+            <div class="stats-row">
+                <div class="stat-chip">
+                    <div class="stat-val" id="particleCount">600</div>
+                    <div class="stat-lbl">Particles</div>
+                </div>
+                <div class="stat-chip">
+                    <div class="stat-val" id="tickCount">0</div>
+                    <div class="stat-lbl">Ticks</div>
+                </div>
+                <div class="stat-chip">
+                    <div class="stat-val" id="fpsDisplay">60</div>
+                    <div class="stat-lbl">FPS</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-wrap">
+            <div class="speed-row">
+                <div class="speed-label">Speed</div>
+                <button class="speed-btn" id="slowBtn">−</button>
+                <div class="speed-val" id="speedVal">1x</div>
+                <button class="speed-btn" id="fastBtn">+</button>
+            </div>
+            <div class="btn-row">
+                <button class="icon-btn" id="pauseBtn" title="Pause / Resume">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="resetBtn" title="Reset Field">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="densityBtn" title="Add Mist">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v20M2 12h20"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="colorBtn" title="Shift Color Mode">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pause indicator -->
+<div class="pause-bar" id="pauseBar">⏸ Paused</div>
+
+<!-- Google color bar -->
+<div class="g-bar"></div>
+
+<script>
+// ── SETUP ──────────────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx    = canvas.getContext('2d');
+const bigNum = document.getElementById('big-number');
+const tickFlash = document.getElementById('tickFlash');
+const pauseBar  = document.getElementById('pauseBar');
+
+let W, H;
+let particles = [];
+let count = 10;
+let ticks = 0;
+let paused = false;
+let speed = 1;    // 0.5 | 1 | 2
+let speeds = [0.5, 1, 2];
+let speedIdx = 1;
+let colorMode = 0; // 0=google, 1=mono, 2=warm
+let mouse = { x: -9999, y: -9999, active: false, down: false };
+let lastFrame = performance.now();
+let fps = 60;
+let frameCount = 0;
+let lastFpsTime = performance.now();
+let countdownTimer = null;
+
+// Color palettes
+const PALETTES = [
+    [ // Google
+        [66,133,244], [234,67,53], [251,188,5], [52,168,83], [255,255,255]
+    ],
+    [ // Monochrome blue
+        [100,160,255], [140,190,255], [200,220,255], [60,120,220], [255,255,255]
+    ],
+    [ // Warm aurora
+        [255,100,120], [255,160,60], [200,80,255], [80,200,255], [255,220,120]
+    ]
+];
+
+// ── PARTICLE CLASS ────────────────────────────────────────────
+class Particle {
+    constructor(x, y, burst) {
+        this.burst = burst || false;
+        this.reset(x, y);
+    }
+
+    reset(x, y) {
+        this.x  = x  !== undefined ? x  : Math.random() * W;
+        this.y  = y  !== undefined ? y  : Math.random() * H;
+        this.vx = (Math.random() - 0.5) * (this.burst ? 6 : 1.6);
+        this.vy = (Math.random() - 0.5) * (this.burst ? 6 : 1.6);
+        this.radius = Math.random() * 3.5 + 0.4;
+        this.setColor();
+        this.alpha   = Math.random() * 0.35 + 0.08;
+        this.friction= 0.96 + Math.random() * 0.028;
+        this.drift   = Math.random() * 0.025;
+        this.age     = 0;
+        this.life    = this.burst ? 80 + Math.random() * 60 : Infinity;
+    }
+
+    setColor() {
+        const pal = PALETTES[colorMode];
+        const c   = pal[Math.floor(Math.random() * pal.length)];
+        this.r = c[0]; this.g = c[1]; this.b = c[2];
+    }
+
+    update() {
+        this.age++;
+        if (this.age > this.life) return false;
+
+        // Gentle center attraction
+        const dx = W/2 - this.x, dy = H/2 - this.y;
+        const d2 = dx*dx + dy*dy;
+        const f  = Math.min(1200/(d2 + 1200), 0.025);
+        const t  = Date.now() * 0.001;
+        this.vx += dx*f + Math.sin(t + this.x*0.004) * this.drift;
+        this.vy += dy*f + Math.cos(t + this.y*0.004) * this.drift;
+
+        // Mouse repulsion
+        if (mouse.active) {
+            const mdx = mouse.x - this.x, mdy = mouse.y - this.y;
+            const md2 = mdx*mdx + mdy*mdy;
+            if (md2 < 22500) { // 150px
+                const mf = (150 - Math.sqrt(md2)) / 5500;
+                this.vx -= mdx * mf;
+                this.vy -= mdy * mf;
+            }
+        }
+
+        this.vx *= this.friction;
+        this.vy *= this.friction;
+        this.x  += this.vx * speed;
+        this.y  += this.vy * speed;
+
+        // Wrap
+        if (this.x < -60) this.x = W+60;
+        if (this.x > W+60) this.x = -60;
+        if (this.y < -60) this.y = H+60;
+        if (this.y > H+60) this.y = -60;
+
+        return true;
+    }
+
+    draw() {
+        const a = this.burst && this.life !== Infinity
+            ? this.alpha * (1 - this.age / this.life)
+            : this.alpha;
+        const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius * 2.5);
+        grad.addColorStop(0, `rgba(${this.r},${this.g},${this.b},${a})`);
+        grad.addColorStop(1, `rgba(${this.r},${this.g},${this.b},0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+// ── HELPERS ───────────────────────────────────────────────────
+function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    bigNum.style.fontSize = W < 640 ? '42vw' : '26vw';
+}
+
+function spawnMist(n, x, y) {
+    for (let i = 0; i < n; i++) {
+        particles.push(new Particle(x, y, !!x));
+    }
+}
+
+function clampParticles(max) {
+    if (particles.length > max) particles.splice(0, particles.length - max);
+}
+
+// ── RENDER LOOP ───────────────────────────────────────────────
+function animate(now) {
+    requestAnimationFrame(animate);
+
+    // FPS
+    frameCount++;
+    const elapsed = now - lastFpsTime;
+    if (elapsed > 600) {
+        fps = Math.round(frameCount / (elapsed / 1000));
+        frameCount = 0;
+        lastFpsTime = now;
+        document.getElementById('fpsDisplay').textContent = fps;
+    }
+
+    if (paused) return;
+
+    // Atmospheric fade
+    ctx.fillStyle = 'rgba(3,3,3,0.13)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Central ambient glow
+    const bg = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, W*0.55);
+    bg.addColorStop(0, 'rgba(20,50,130,0.045)');
+    bg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Update & draw particles
+    particles = particles.filter(p => {
+        const alive = p.update();
+        if (alive) p.draw();
+        return alive;
+    });
+
+    document.getElementById('particleCount').textContent = particles.length;
+}
+
+// ── COUNTDOWN ─────────────────────────────────────────────────
+function startCountdown() {
+    clearInterval(countdownTimer);
+    const interval = Math.round(1000 / speed);
+
+    countdownTimer = setInterval(() => {
+        if (paused) return;
+
+        count--;
+        if (count < 0) count = 10;
+        ticks++;
+
+        bigNum.textContent = count;
+        document.getElementById('tickCount').textContent = ticks;
+
+        // Number flash
+        bigNum.style.filter = `drop-shadow(0 0 80px rgba(255,255,255,.5)) drop-shadow(0 0 30px rgba(66,133,244,.6))`;
+        setTimeout(() => {
+            bigNum.style.filter = `drop-shadow(0 0 50px rgba(66,133,244,.35))`;
+        }, 320);
+
+        // Tick flash ring
+        tickFlash.classList.remove('flash');
+        void tickFlash.offsetWidth;
+        tickFlash.classList.add('flash');
+
+        // Google-colored number at milestones
+        const gColors = ['#4285F4','#EA4335','#FBBC05','#34A853'];
+        if (count === 0) {
+            bigNum.style.background = `linear-gradient(175deg, ${gColors[ticks%4]}, #fff)`;
+            bigNum.style.webkitBackgroundClip = 'text';
+            bigNum.style.backgroundClip = 'text';
+        } else {
+            bigNum.style.background = 'linear-gradient(175deg,#ffffff 0%,#93c5fd 55%,#6ea8fe 100%)';
+            bigNum.style.webkitBackgroundClip = 'text';
+            bigNum.style.backgroundClip = 'text';
+        }
+
+        // Mist puff every tick
+        spawnMist(15);
+        clampParticles(1600);
+
+    }, interval);
+}
+
+// ── CONTROLS ─────────────────────────────────────────────────
+document.getElementById('pauseBtn').onclick = () => {
+    paused = !paused;
+    pauseBar.classList.toggle('visible', paused);
+    const btn = document.getElementById('pauseBtn');
+    btn.innerHTML = paused
+        ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+};
+
+document.getElementById('resetBtn').onclick = () => {
+    particles = [];
+    count = 10;
+    bigNum.textContent = count;
+    spawnMist(600);
+};
+
+document.getElementById('densityBtn').onclick = () => {
+    spawnMist(250);
+    clampParticles(1800);
+};
+
+document.getElementById('colorBtn').onclick = () => {
+    colorMode = (colorMode + 1) % PALETTES.length;
+    // Re-color existing particles gradually
+    particles.forEach(p => p.setColor());
+};
+
+document.getElementById('slowBtn').onclick = () => {
+    speedIdx = Math.max(0, speedIdx - 1);
+    speed = speeds[speedIdx];
+    document.getElementById('speedVal').textContent = speeds[speedIdx] + 'x';
+    startCountdown();
+};
+
+document.getElementById('fastBtn').onclick = () => {
+    speedIdx = Math.min(speeds.length-1, speedIdx + 1);
+    speed = speeds[speedIdx];
+    document.getElementById('speedVal').textContent = speeds[speedIdx] + 'x';
+    startCountdown();
+};
+
+// ── MOUSE / TOUCH ─────────────────────────────────────────────
+window.addEventListener('mousemove', e => {
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
+});
+window.addEventListener('mouseleave', () => { mouse.active = false; });
+
+window.addEventListener('mousedown', e => {
+    mouse.down = true;
+    // Big burst at cursor
+    spawnMist(60, e.clientX, e.clientY);
+    // Explode nearby particles
+    particles.forEach(p => {
+        const dx = p.x - e.clientX, dy = p.y - e.clientY;
+        const d  = Math.sqrt(dx*dx + dy*dy);
+        if (d < 380 && d > 0) { p.vx += (dx/d)*12; p.vy += (dy/d)*12; }
+    });
+    bigNum.style.transform = 'scale(0.94)';
+    bigNum.style.filter = `drop-shadow(0 0 80px rgba(255,255,255,.3)) blur(1px)`;
+});
+
+window.addEventListener('mouseup', () => {
+    mouse.down = false;
+    bigNum.style.transform = 'scale(1)';
+    bigNum.style.filter = `drop-shadow(0 0 50px rgba(66,133,244,.35))`;
+});
+
+// Touch support
+window.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    mouse.x = t.clientX; mouse.y = t.clientY; mouse.active = true;
+}, { passive: true });
+window.addEventListener('touchend', () => { mouse.active = false; });
+
+window.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    spawnMist(40, t.clientX, t.clientY);
+}, { passive: true });
+
+// ── KEYBOARD ─────────────────────────────────────────────────
+window.addEventListener('keydown', e => {
+    if (e.code === 'Space')  { e.preventDefault(); document.getElementById('pauseBtn').onclick(); }
+    if (e.code === 'KeyR')   document.getElementById('resetBtn').onclick();
+    if (e.code === 'KeyD')   document.getElementById('densityBtn').onclick();
+    if (e.code === 'KeyC')   document.getElementById('colorBtn').onclick();
+    if (e.code === 'ArrowUp')   document.getElementById('fastBtn').onclick();
+    if (e.code === 'ArrowDown') document.getElementById('slowBtn').onclick();
+});
+
+// ── INIT ──────────────────────────────────────────────────────
+window.addEventListener('resize', resize);
+resize();
+spawnMist(650);
+startCountdown();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
